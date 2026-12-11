@@ -1,0 +1,18 @@
+# Private values: database link with password and the JWT secret
+# (.env.example is kept so others know which values to fill in)
+.env
+.env.*
+!.env.example
+
+# Installed packages: rebuilt with "npm install"
+node_modules/
+
+# Build output and logs
+dist/
+*.log
+
+# Editor and system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

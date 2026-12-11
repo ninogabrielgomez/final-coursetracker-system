@@ -1,0 +1,636 @@
+=====================================================================
+  COURSE TRACKER API - POSTMAN TEST SCRIPT (FINALS)
+  With User Authentication (bcryptjs) and JSON Web Token (JWT)
+  Run the steps in order, from top to bottom.
+=====================================================================
+
+BEFORE YOU START
+----------------
+1. Start with an empty database. In Atlas > Browse Collections > COURSE_TRACKER,
+   drop BOTH collections:  courses  and  users
+   (Old courses from the midterm have no owner, so they must be removed.)
+2. Make sure the .env file exists in the backend folder (see backend/.env.example).
+3. Run the server in Git Bash:   cd backend
+                                  npx nodemon app.js
+   Wait for: "You are now connected to MongoDB Compass."
+4. POST / PUT / PATCH requests: Body > raw > JSON
+5. Every response shows 200 OK at the top.
+   Read the "code" and "message" inside the response body.
+6. After pasting a URL, check that there is NO line break at the end.
+7. Save IDs here:
+
+   IT101_ID =
+   IT201_ID =
+   IT202_ID =
+   IT999_ID =
+
+
+=====================================================================
+ONE-TIME POSTMAN SETUP (so every request sends the token)
+=====================================================================
+
+A. Collection token
+   1. Click the COURSE TRACKER collection > Authorization tab
+   2. Auth Type: Bearer Token
+   3. Token:   {{token}}
+   4. Click the Variables tab, add a variable named   token   (leave it empty)
+   5. Save (Ctrl + S)
+   Every request set to "Inherit auth from parent" now sends the token.
+
+B. The Sign Up and Sign In requests do NOT need a token:
+   open each one > Authorization tab > Auth Type: No Auth
+
+C. Save the token automatically after Sign In:
+   open the Sign In request > Scripts tab > Post-response, paste:
+
+const result = pm.response.json();
+if (result.accessToken) {
+    pm.collectionVariables.set("token", result.accessToken);
+}
+
+   Save (Ctrl + S). Every successful Sign In now updates {{token}}.
+
+
+=====================================================================
+PART 0 - USER AUTHENTICATION
+=====================================================================
+
+STEP A1. SIGN UP
+Request name: Sign Up   (Auth: No Auth)
+
+POST
+http://localhost:4500/api/users/register
+
+{
+    "firstName": "Ana",
+    "lastName": "Dela Cruz",
+    "email": "ana@example.com",
+    "password": "password123"
+}
+
+EXPECTED: "code": 201, "Welcome, Ana! Your account has been created."
+>> In Atlas, open COURSE_TRACKER > users: the password is saved
+   encrypted (it starts with $2b$10$...), not as "password123".
+
+
+STEP A2. SIGN UP ERRORS
+Request names: Sign Up - Duplicate Email / Sign Up - Short Password /
+               Sign Up - Missing Fields   (Auth: No Auth)
+
+POST
+http://localhost:4500/api/users/register
+
+--- Duplicate email: send A1 again ---
+EXPECTED: "code": 409, "This email is already registered."
+
+--- Short password ---
+{
+    "firstName": "Test",
+    "lastName": "User",
+    "email": "test@example.com",
+    "password": "123"
+}
+
+EXPECTED: "code": 400, "Password must be at least 8 characters."
+
+--- Missing fields ---
+{
+    "email": "test@example.com"
+}
+
+EXPECTED: "code": 400, "First name, last name, email, and password are required."
+
+
+STEP A3. SIGN IN ERRORS
+Request name: Sign In - Wrong Password   (Auth: No Auth)
+
+POST
+http://localhost:4500/api/users/login
+
+{
+    "email": "ana@example.com",
+    "password": "wrongpassword"
+}
+
+EXPECTED: "code": 401, "Incorrect email or password."
+
+
+STEP A4. SIGN IN
+Request name: Sign In   (Auth: No Auth, with the Post-response script from setup C)
+
+POST
+http://localhost:4500/api/users/login
+
+{
+    "email": "ana@example.com",
+    "password": "password123"
+}
+
+EXPECTED: "code": 200, "Sign in successful! Welcome back, Ana."
+          and a long "accessToken" (the JWT)
+>> The token is now saved in {{token}} automatically.
+
+
+STEP A5. MY PROFILE
+Request name: My Profile   (Auth: Inherit auth from parent)
+
+GET
+http://localhost:4500/api/users/details
+
+EXPECTED: "code": 200, Ana's firstName, lastName, and email.
+          There is NO password in the response.
+
+
+STEP A6. ACCESS WITHOUT A TOKEN
+Request names: Courses - No Token / Courses - Fake Token
+
+GET  (Authorization tab > No Auth)
+http://localhost:4500/api/courses
+
+EXPECTED: "code": 401, "Access denied. Please sign in."
+
+GET  (Authorization tab > Bearer Token, Token: abc123)
+http://localhost:4500/api/courses
+
+EXPECTED: "code": 401, "Your session is invalid or has expired. Please sign in again."
+
+
+=====================================================================
+PART 1 - CREATE  (signed in as Ana; all requests below inherit the token)
+=====================================================================
+
+STEP 1. ADD COURSES
+Request names: Add Course - IT101 / IT102 / GE105 / IT201 / IT202
+
+POST
+http://localhost:4500/api/courses
+
+--- 1A: IT101 ---
+{
+    "courseCode": "IT101",
+    "title": "Intro to Computing",
+    "instructor": "Prof. Santos",
+    "semester": "Fall 2025",
+    "credits": 3,
+    "grade": 3.5,
+    "status": "Completed"
+}
+
+--- 1B: IT102 ---
+{
+    "courseCode": "IT102",
+    "title": "Programming 1",
+    "instructor": "Prof. Reyes",
+    "semester": "Fall 2025",
+    "credits": 4,
+    "grade": 3.0,
+    "status": "Completed"
+}
+
+--- 1C: GE105 (lowercase on purpose) ---
+{
+    "courseCode": "ge105",
+    "title": "Purposive Communication",
+    "instructor": "Prof. Lim",
+    "semester": "Fall 2025",
+    "credits": 3,
+    "status": "Dropped"
+}
+
+--- 1D: IT201 ---
+{
+    "courseCode": "IT201",
+    "title": "Data Structures",
+    "instructor": "Prof. Cruz",
+    "semester": "Spring 2026",
+    "credits": 3
+}
+
+--- 1E: IT202 ---
+{
+    "courseCode": "IT202",
+    "title": "Web Development",
+    "instructor": "Prof. Santos",
+    "semester": "Spring 2026",
+    "credits": 3
+}
+
+EXPECTED: "code": 201 and "... is now added!"
+- ge105 is saved as GE105 (automatic uppercase)
+- IT201 and IT202 get the default status "Enrolled"
+- Each course has a "userId": Ana's id (the owner of the course)
+>> Copy the _id of IT101, IT201, and IT202 to the top of this file.
+
+
+=====================================================================
+PART 2 - READ
+=====================================================================
+
+STEP 2. GET ALL COURSES
+Request name: Get All Courses
+
+GET
+http://localhost:4500/api/courses
+
+EXPECTED: "count": 5
+
+
+STEP 3. FILTER COURSES
+Request names: Filter by Semester / Filter by Status - Enrolled /
+               Filter by Status - Dropped / Filter by Semester and Status
+
+GET
+http://localhost:4500/api/courses?semester=Fall%202025
+EXPECTED: 3 courses - IT101, IT102, GE105
+
+GET
+http://localhost:4500/api/courses?status=Enrolled
+EXPECTED: 2 courses - IT201, IT202
+
+GET
+http://localhost:4500/api/courses?status=Dropped
+EXPECTED: 1 course - GE105
+
+GET
+http://localhost:4500/api/courses?semester=Spring%202026&status=Enrolled
+EXPECTED: 2 courses - IT201, IT202
+
+NOTE: %20 means a space. Status is case-sensitive (Enrolled, not enrolled).
+
+
+STEP 4. GET SPECIFIC COURSE
+Request name: Get Specific Course
+
+GET  (replace IT101_ID)
+http://localhost:4500/api/courses/IT101_ID
+
+EXPECTED: "Course found successfully!"
+
+
+=====================================================================
+PART 3 - GPA (REQUIRED FEATURE)
+=====================================================================
+
+STEP 5. GET GPA
+Request name: Get GPA
+
+GET
+http://localhost:4500/api/courses/gpa
+
+EXPECTED: "totalCreditsEarned": 7, "overallGPA": 3.21
+MATH: (3.5 x 3 + 3.0 x 4) / 7 = 22.5 / 7 = 3.21
+Only Ana's Completed courses with a grade are counted.
+
+
+=====================================================================
+PART 4 - BONUS FEATURE 1: KEYWORD SEARCH
+=====================================================================
+
+STEP 6. SEARCH COURSES
+Request names: Search by Course Code / Search by Instructor /
+               Search by Title / Search - No Result / Search - No Keyword
+
+GET
+http://localhost:4500/api/courses/search?keyword=it1
+EXPECTED: 2 courses - IT101, IT102 (partial course code)
+
+GET
+http://localhost:4500/api/courses/search?keyword=santos
+EXPECTED: 2 courses - IT101, IT202 (by instructor)
+
+GET
+http://localhost:4500/api/courses/search?keyword=DATA
+EXPECTED: 1 course - IT201 (by title, not case-sensitive)
+
+GET
+http://localhost:4500/api/courses/search?keyword=xyz
+EXPECTED: No courses found for "xyz".
+
+GET
+http://localhost:4500/api/courses/search
+EXPECTED: "code": 400, "Keyword is required (e.g., ?keyword=data)."
+
+
+=====================================================================
+PART 5 - BONUS FEATURE 2: SORT COURSES
+=====================================================================
+
+STEP 7. SORT COURSES
+Request names: Sort by Grade - Highest / Sort by Grade - Lowest /
+               Sort by Credits / Sort by Course Code / Sort by Title
+
+GET
+http://localhost:4500/api/courses/sort?by=grade&order=desc
+EXPECTED: "count": 2 - IT101 (3.5), IT102 (3.0)
+Courses without a grade are not included.
+
+GET
+http://localhost:4500/api/courses/sort?by=grade&order=asc
+EXPECTED: IT102 (3.0), IT101 (3.5)
+
+GET
+http://localhost:4500/api/courses/sort?by=credits&order=desc
+EXPECTED: IT102 (4 credits) first, then the 3-credit courses
+
+GET
+http://localhost:4500/api/courses/sort?by=courseCode
+EXPECTED: GE105, IT101, IT102, IT201, IT202 (no order = asc)
+
+GET
+http://localhost:4500/api/courses/sort?by=title&order=asc
+EXPECTED: Data Structures, Intro to Computing, Programming 1,
+          Purposive Communication, Web Development
+
+
+STEP 8. SORT ERRORS
+Request names: Sort - Invalid Field / Sort - Invalid Order
+
+GET
+http://localhost:4500/api/courses/sort?by=color
+EXPECTED: "code": 400, "Invalid sort field. Allowed: grade, credits, courseCode, title."
+
+GET
+http://localhost:4500/api/courses/sort?by=grade&order=up
+EXPECTED: "code": 400, "Invalid order. Use asc or desc."
+
+
+=====================================================================
+PART 6 - UPDATE
+=====================================================================
+
+STEP 9. UPDATE COURSE (PUT)
+Request name: Update Course - PUT
+
+PUT  (replace IT201_ID)
+http://localhost:4500/api/courses/IT201_ID
+
+{
+    "grade": 4.0,
+    "status": "Completed"
+}
+
+EXPECTED: "Course updated successfully!"
+
+>> Run "Get GPA" again
+EXPECTED: "totalCreditsEarned": 10, "overallGPA": 3.45
+MATH: (22.5 + 4.0 x 3) / 10 = 34.5 / 10 = 3.45
+
+>> Run "Sort by Grade - Highest" again
+EXPECTED: "count": 3 - IT201 (4.0) is now on top, then IT101, IT102
+
+
+STEP 10. UPDATE COURSE (PATCH)
+Request names: Update Course - PATCH / Update Course - Invalid Grade
+
+PATCH  (replace IT202_ID)
+http://localhost:4500/api/courses/IT202_ID
+
+{
+    "credits": 4
+}
+
+EXPECTED: "credits": 4
+
+--- Same URL, invalid grade ---
+{
+    "grade": 5
+}
+
+EXPECTED: "code": 400, error contains "Grade cannot exceed 4.0."
+
+
+=====================================================================
+PART 7 - VALIDATION
+=====================================================================
+
+STEP 11. VALIDATION ERRORS
+Request names: Add Course - Duplicate / Add Course - Missing Fields /
+               Add Course - Invalid Status / Add Course - Zero Credits /
+               Get Course - Not Found
+
+POST
+http://localhost:4500/api/courses
+
+--- Duplicate: paste 1A (IT101) again ---
+EXPECTED: "Oops! Duplicate course found for this semester!"
+
+--- Missing fields ---
+{
+    "courseCode": "IT999"
+}
+
+EXPECTED: "code": 400, error lists the missing title, instructor, semester, credits
+
+--- Invalid status ---
+{
+    "courseCode": "IT301",
+    "title": "Networking",
+    "instructor": "Prof. Tan",
+    "semester": "Spring 2026",
+    "credits": 3,
+    "status": "Passed"
+}
+
+EXPECTED: "code": 400, "Passed" is not an allowed status
+
+--- Zero credits ---
+{
+    "courseCode": "IT301",
+    "title": "Networking",
+    "instructor": "Prof. Tan",
+    "semester": "Spring 2026",
+    "credits": 0
+}
+
+EXPECTED: "code": 400, "Credits must be at least 1."
+
+--- Course that does not exist ---
+GET
+http://localhost:4500/api/courses/000000000000000000000000
+
+EXPECTED: "code": 404, "Course not found."
+
+
+=====================================================================
+PART 8 - ARCHIVE SEMESTER
+=====================================================================
+
+STEP 12. ARCHIVE SEMESTER
+Request names: Archive Semester / Archive Semester - Already Archived
+
+POST
+http://localhost:4500/api/courses/archive-semester
+
+{
+    "semester": "Fall 2025"
+}
+
+EXPECTED: "Fall 2025 courses archived successfully!", "archivedCount": 3
+
+>> Send it again
+EXPECTED: "No active courses found for Fall 2025."
+
+
+STEP 13. ARCHIVE LOCK
+Request names: Update Archived Course / Delete Archived Course
+
+PUT  (replace IT101_ID)
+http://localhost:4500/api/courses/IT101_ID
+
+{
+    "grade": 4.0
+}
+
+EXPECTED: "Cannot update an archived course."
+
+DELETE  (replace IT101_ID)
+http://localhost:4500/api/courses/IT101_ID
+
+EXPECTED: "Cannot delete an archived course."
+
+
+=====================================================================
+PART 9 - DELETE
+=====================================================================
+
+STEP 14. DELETE COURSE
+Request names: Add Course - Mistake / Delete Course
+
+--- First, add a course "by mistake" ---
+POST
+http://localhost:4500/api/courses
+
+{
+    "courseCode": "IT999",
+    "title": "Wrong Course",
+    "instructor": "Prof. Unknown",
+    "semester": "Spring 2026",
+    "credits": 3
+}
+
+>> Copy its _id to the top of this file (IT999_ID)
+
+DELETE  (replace IT999_ID)
+http://localhost:4500/api/courses/IT999_ID
+
+EXPECTED: "Course deleted successfully!"
+
+>> Run "Get All Courses" one last time
+EXPECTED: "count": 5
+
+
+=====================================================================
+PART 10 - EACH STUDENT ONLY SEES THEIR OWN COURSES
+=====================================================================
+
+STEP 15. SECOND STUDENT
+Request names: Sign Up - Ben / Sign In - Ben   (Auth: No Auth)
+
+POST
+http://localhost:4500/api/users/register
+
+{
+    "firstName": "Ben",
+    "lastName": "Garcia",
+    "email": "ben@example.com",
+    "password": "password456"
+}
+
+EXPECTED: "code": 201, "Welcome, Ben! Your account has been created."
+
+POST  (Sign In - Ben needs the same Post-response script as Sign In)
+http://localhost:4500/api/users/login
+
+{
+    "email": "ben@example.com",
+    "password": "password456"
+}
+
+EXPECTED: "code": 200 - {{token}} is now Ben's token
+
+
+STEP 16. BEN CANNOT SEE ANA'S COURSES
+
+GET  (Get All Courses)
+http://localhost:4500/api/courses
+EXPECTED: "There is no course found."
+
+GET  (Get GPA)
+http://localhost:4500/api/courses/gpa
+EXPECTED: "totalCreditsEarned": 0, "overallGPA": 0
+
+GET  (Get Specific Course, using Ana's IT101_ID)
+http://localhost:4500/api/courses/IT101_ID
+EXPECTED: "code": 404, "Course not found."
+
+POST  (Add Course - send 1A IT101 again)
+http://localhost:4500/api/courses
+EXPECTED: "code": 201, "IT101 is now added!"
+          (Not a duplicate: Ben's IT101 is separate from Ana's.)
+
+>> Run the "Sign In" request (Ana) again, then "Get All Courses"
+EXPECTED: "count": 5 - Ana still sees only her own 5 courses
+
+
+=====================================================================
+PART 11 - REACT FRONTEND (Vite)
+=====================================================================
+
+The frontend runs in its own terminal, next to the backend:
+
+   Terminal 1:                    cd backend
+                                  npx nodemon app.js
+   Terminal 2:                    cd frontend
+                                  npm install      (first time only)
+                                  npm run dev
+
+Open the address Vite prints:   http://localhost:5173
+(Vite forwards every /api request to the backend on port 4500.)
+
+STEP 17. SIGN UP PAGE
+http://localhost:5173/signup
+- Passwords that do not match show "Passwords do not match."
+- An email that is already used shows "This email is already registered."
+- After signing up, the Sign In page opens with
+  "Welcome, <name>! Your account has been created."
+
+STEP 18. SIGN IN PAGE
+http://localhost:5173/signin   (http://localhost:5173 opens it too)
+- A wrong password shows "Incorrect email or password."
+- Sign in as ana@example.com / password123 to open the Courses page.
+
+STEP 19. COURSES PAGE (signed in as Ana)
+http://localhost:5173/courses
+- Shows "Welcome, Ana Dela Cruz!", her GPA (3.45, 10 credits earned),
+  and a table of her 5 courses. Fall 2025 courses show "Archived".
+- Add a Course: fill in the form and click "Add Course".
+  The table and GPA refresh. Adding the same code and semester again
+  shows "Oops! Duplicate course found for this semester!"
+- Edit: click "Edit" on a course, change the grade, click "Save Changes".
+  A grade above 4 cannot be saved.
+- Delete: click "Delete" on a course and confirm.
+- Find Courses:
+    Filter  - Semester "Spring 2026" and/or a Status, click "Filter"
+    Search  - type "santos", click "Search"
+    Sort    - Grade, Highest to lowest, click "Sort"
+    "Show All Courses" goes back to the full list.
+- Archive a Semester: type "Spring 2026", click "Archive" and confirm.
+  Those rows now show "Archived" instead of Edit and Delete.
+
+STEP 20. SIGN OUT AND PROTECTED PAGE
+- Click "Sign Out": the Sign In page opens.
+- Type http://localhost:5173/courses in the address bar: it sends you
+  back to Sign In, because there is no token.
+- Sign in as ben@example.com / password456: Ben sees only his own course.
+
+
+=====================================================================
+FINAL CHECKLIST
+=====================================================================
+[ ] courses and users collections dropped before the presentation (fresh start)
+[ ] .env file is in the backend folder (never upload it publicly)
+[ ] Postman collection: Bearer Token {{token}}, Sign In script saves the token
+[ ] Presentation computer has internet (Atlas needs it)
+[ ] Atlas or Compass is open next to Postman (refresh to show changes)
+[ ] Backend is running: cd backend, then npx nodemon app.js
+[ ] Frontend is running: cd frontend, then npm run dev (http://localhost:5173)
