@@ -1,3 +1,226 @@
+/* Design tokens: every color, font, and size in App.css comes from here.
+   Three brand colors, each with one job:
+   - Green  #015D47: brand fills, tinted containers, Completed badges
+   - Orange #C23B05: primary actions and focus
+   - Yellow #E0F354: small precise highlights (eyebrows, links, GPA, Enrolled)
+   The theme is set as data-theme="dark" | "light" on <html> by the script in index.html.
+   Dark is the default; light overrides only the color roles. */
+
+:root {
+    /* Brand */
+    --green: #015D47;
+    --orange: #C23B05;
+    --yellow: #E0F354;
+
+    /* The sign-in backdrop is a green brand field in both themes, so its inks never change */
+    --backdrop-ink: #F3F5F0;             /* 7.2:1 on green */
+    --backdrop-ink-muted: #D6E4DE;       /* 6.0:1 on green */
+    --backdrop-eyebrow: var(--yellow);   /* 6.4:1 on green */
+
+    /* Type */
+    --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+    --font-sans: "Plus Jakarta Sans", system-ui, "Segoe UI", Arial, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --text-xs: 0.75rem;
+    --text-sm: 0.875rem;
+    --text-base: 1rem;
+    --text-lg: 1.125rem;
+    --text-xl: 1.5rem;
+    --text-2xl: 2.25rem;
+
+    /* Space */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.5rem;
+    --space-6: 2rem;
+    --space-7: 3rem;
+
+    /* Shape and motion */
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 20px;
+    --radius-pill: 999px;
+    --focus-ring: 2px solid var(--orange);
+    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --duration-fast: 120ms;
+    --duration-base: 220ms;
+    --duration-slow: 260ms;
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+    /* Extra steps on the space and type scales */
+    --space-px: 1px;
+    --space-0-5: 0.125rem;
+    --space-1-5: 0.375rem;
+    --text-2xs: 0.6875rem;
+    --text-h2: 1.375rem;
+    --text-stat: 1.75rem;
+    --text-3xl: 2.5rem;
+    --tracking-tight: -0.01em;
+    --tracking-display: -0.02em;
+    --tracking-wide: 0.04em;
+    --tracking-caps: 0.13em;
+    --underline-offset: 3px;
+    --focus-offset: 2px;
+    --radius-xs: 2px;
+
+    /* Borders: one width, one hairline (the color follows the theme) */
+    --border-w: 1px;
+    --hairline: var(--border-w) solid var(--color-border);
+
+    /* Controls: 40px by default, 44px wherever a finger is the pointer */
+    --control-h-sm: 2rem;
+    --control-h: 2.5rem;
+    --control-h-lg: 2.75rem;
+
+    /* Layout */
+    --layout-max: 72.5rem;
+    --topbar-h: 3.5rem;
+    --gutter-mobile: 1.25rem;
+    --measure: 35rem;
+    --measure-narrow: 27.5rem;
+    --field-semester-w: 9.5rem;
+    --drawer-w: 28.75rem;
+    --dialog-w: 27.5rem;
+    --auth-frame-max: 60rem;
+    --auth-frame-narrow: 30rem;
+    --auth-frame-min-h: 37.5rem;
+    --auth-pane-pad-max: 3.5rem;
+    --backdrop-min-h-sm: 12.5rem;
+
+    /* Space kept for messages so they never push content around */
+    --alert-slot-h: 2.875rem;
+    --message-line-h: 1.3125rem;
+}
+
+
+/* ---------- Dark (default) ---------- */
+
+:root,
+:root[data-theme="dark"] {
+    color-scheme: dark;
+
+    /* Canvas and surfaces */
+    --color-canvas: #071310;
+    --color-surface: #0C1E19;
+    --color-surface-sunken: #091915;
+    --color-surface-raised: #12291F;
+    --color-input-bg: #091915;
+    --color-ink: #F3F5F0;
+    --color-ink-muted: #9FB0AA;          /* 7.9:1 on surface */
+    --color-ink-faint: #7F918B;          /* 5.2:1 on surface */
+    --color-border: rgb(243 245 240 / 0.12);
+    --color-border-strong: rgb(243 245 240 / 0.24);
+    --color-border-input: #61736D;       /* 3.4:1 on surface: meets non-text contrast for fields */
+    --color-hover-tint: rgb(243 245 240 / 0.08);
+    --color-row-hover: rgb(243 245 240 / 0.03);
+    --color-scrim: rgb(2 8 6 / 0.72);
+
+    /* Primary action: deep burnt orange with crisp white ink (5.3:1) */
+    --color-accent: var(--orange);
+    --color-accent-hover: #A93204;
+    --color-accent-soft: rgb(194 59 5 / 0.28);
+    --color-on-accent: #FFFFFF;
+
+    /* Highlight: yellow on dark (14:1 on canvas) */
+    --color-highlight: var(--yellow);
+    --color-highlight-soft: rgb(224 243 84 / 0.12);
+    --pill-bg: var(--yellow);
+    --pill-ink: #071310;                 /* 15.4:1 on yellow */
+
+    /* Danger (delete, archive) */
+    --color-danger: #FF8A7A;
+    --color-danger-hover: #FFA092;
+    --color-danger-soft: rgb(255 138 122 / 0.12);
+    --color-on-danger: #071310;          /* 8.3:1 on the danger fill */
+
+    /* Course status badges */
+    --badge-enrolled-bg: rgb(224 243 84 / 0.12);
+    --badge-enrolled-ink: var(--yellow);
+    --badge-completed-bg: var(--green);
+    --badge-completed-ink: #E3F6EE;
+    --badge-dropped-bg: rgb(255 138 122 / 0.12);
+    --badge-dropped-ink: #FFB4A8;
+    --badge-archived-bg: rgb(243 245 240 / 0.08);
+    --badge-archived-ink: var(--color-ink-muted);
+
+    /* Alerts */
+    --alert-success-bg: rgb(1 93 71 / 0.32);
+    --alert-success-border: rgb(1 93 71 / 0.9);
+    --alert-success-ink: #CBEFE0;
+    --alert-error-bg: rgb(255 138 122 / 0.08);
+    --alert-error-border: rgb(255 138 122 / 0.4);
+    --alert-error-ink: #FFC2B8;
+
+    --shadow-overlay: 0 20px 48px rgb(0 0 0 / 0.5);
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%239FB0AA' d='M6 8.2 2.4 4.6l1-1L6 6.2l2.6-2.6 1 1z'/%3E%3C/svg%3E");
+}
+
+
+/* ---------- Light: editorial paper ledger ---------- */
+
+:root[data-theme="light"] {
+    color-scheme: light;
+
+    /* Canvas and surfaces */
+    --color-canvas: #F7F6F2;
+    --color-surface: #FFFFFF;
+    --color-surface-sunken: #EFECE4;
+    --color-surface-raised: #F3F1EB;
+    --color-input-bg: #FFFFFF;
+    --color-ink: #10211B;                /* 16.7:1 on surface */
+    --color-ink-muted: #465952;          /* 7.4:1 on surface, 6.3:1 on sunken */
+    --color-ink-faint: #5A6C65;          /* 5.6:1 on surface */
+    --color-border: rgb(16 33 27 / 0.12);
+    --color-border-strong: rgb(16 33 27 / 0.24);
+    --color-border-input: #7A8A84;       /* 3.6:1 on surface: meets non-text contrast for fields */
+    --color-hover-tint: rgb(16 33 27 / 0.06);
+    --color-row-hover: rgb(16 33 27 / 0.025);
+    --color-scrim: rgb(16 33 27 / 0.42);
+
+    /* Primary action: same burnt orange, white ink (5.3:1) */
+    --color-accent: var(--orange);
+    --color-accent-hover: #A93204;
+    --color-accent-soft: rgb(194 59 5 / 0.16);
+    --color-on-accent: #FFFFFF;
+
+    /* Yellow never sits as text on paper: links and eyebrows go green,
+       yellow is kept as a fill under dark ink */
+    --color-highlight: var(--green);     /* 7.9:1 on surface */
+    --color-highlight-soft: rgb(1 93 71 / 0.08);
+    --pill-bg: var(--yellow);
+    --pill-ink: #10211B;                 /* 13.6:1 on yellow */
+
+    /* Danger (delete, archive) */
+    --color-danger: #B42318;             /* 6.6:1 on surface */
+    --color-danger-hover: #912018;
+    --color-danger-soft: #FDECEA;
+    --color-on-danger: #FFFFFF;          /* 6.6:1 on the danger fill */
+
+    /* Course status badges */
+    --badge-enrolled-bg: #EAF59A;
+    --badge-enrolled-ink: #10211B;       /* 14.4:1 */
+    --badge-completed-bg: #DDEDE6;
+    --badge-completed-ink: #014A39;      /* 8.5:1 */
+    --badge-dropped-bg: #FDECEA;
+    --badge-dropped-ink: #B42318;        /* 5.8:1 */
+    --badge-archived-bg: rgb(16 33 27 / 0.06);
+    --badge-archived-ink: var(--color-ink-muted);
+
+    /* Alerts */
+    --alert-success-bg: #E8F3EE;
+    --alert-success-border: #A9CFC0;
+    --alert-success-ink: #014A39;        /* 9.1:1 */
+    --alert-error-bg: #FDF0EE;
+    --alert-error-border: #F1BDB5;
+    --alert-error-ink: #B42318;          /* 5.9:1 */
+
+    --shadow-overlay: 0 12px 32px rgb(16 33 27 / 0.08);
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23465952' d='M6 8.2 2.4 4.6l1-1L6 6.2l2.6-2.6 1 1z'/%3E%3C/svg%3E");
+}
+
+
 /* CSS Reset: gives every browser the same starting point */
 
 *,
@@ -29,6 +252,7 @@ button,
 select,
 textarea {
     font: inherit;
+    color: inherit;
 }
 
 button {
@@ -44,4 +268,13 @@ h2,
 h3,
 p {
     overflow-wrap: break-word;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
 }
