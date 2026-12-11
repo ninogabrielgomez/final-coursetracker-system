@@ -23,7 +23,7 @@ module.exports.createCourse = (userId, reqBody = {}) => {
                 title: reqBody.title,
                 instructor: reqBody.instructor,
                 semester: reqBody.semester,
-                credits: reqBody.credits,
+                units: reqBody.units,
                 grade: reqBody.grade,
                 status: reqBody.status
             });
@@ -109,7 +109,7 @@ module.exports.getSpecificCourse = (userId, courseId) => {
 };
 
 
-// 4. Update Course (grades or credits)
+// 4. Update Course (grades or units)
 module.exports.updateCourse = (userId, courseId, reqBody = {}) => {
     // These fields cannot be changed through an update
     let updates = { ...reqBody };
@@ -197,7 +197,7 @@ module.exports.archiveSemester = (userId, semester) => {
     if (!semester || typeof semester !== "string" || semester.trim() === "") {
         return Promise.resolve({
             code: 400,
-            message: "Semester is required (e.g., Fall 2025)."
+            message: "Semester is required (e.g., 1st Semester - 2025)."
         });
     }
 
@@ -228,7 +228,7 @@ module.exports.archiveSemester = (userId, semester) => {
 };
 
 
-// 7. GPA Aggregation
+// 7. GPA Aggregation (percentage grades converted to the 4.0 scale)
 module.exports.getGPA = (userId) => {
     return Course.aggregate([
         {
@@ -239,18 +239,37 @@ module.exports.getGPA = (userId) => {
             }
         },
         {
+            // Convert each percentage grade to its 4.0 grade point
+            $addFields: {
+                gradePoint: {
+                    $switch: {
+                        branches: [
+                            { case: { $gte: ["$grade", 97] }, then: 4.0 },
+                            { case: { $gte: ["$grade", 93] }, then: 3.5 },
+                            { case: { $gte: ["$grade", 89] }, then: 3.0 },
+                            { case: { $gte: ["$grade", 85] }, then: 2.5 },
+                            { case: { $gte: ["$grade", 80] }, then: 2.0 },
+                            { case: { $gte: ["$grade", 75] }, then: 1.5 },
+                            { case: { $gte: ["$grade", 70] }, then: 1.0 }
+                        ],
+                        default: 0.0
+                    }
+                }
+            }
+        },
+        {
             $group: {
                 _id: null,
-                totalCreditsEarned: { $sum: "$credits" },
-                totalGradePoints: { $sum: { $multiply: ["$grade", "$credits"] } }
+                totalUnitsEarned: { $sum: "$units" },
+                totalGradePoints: { $sum: { $multiply: ["$gradePoint", "$units"] } }
             }
         },
         {
             $project: {
                 _id: 0,
-                totalCreditsEarned: 1,
+                totalUnitsEarned: 1,
                 overallGPA: {
-                    $round: [{ $divide: ["$totalGradePoints", "$totalCreditsEarned"] }, 2]
+                    $round: [{ $divide: ["$totalGradePoints", "$totalUnitsEarned"] }, 2]
                 }
             }
         }
@@ -260,7 +279,7 @@ module.exports.getGPA = (userId) => {
             return {
                 code: 200,
                 message: "There are no completed courses with grades yet.",
-                data: { totalCreditsEarned: 0, overallGPA: 0 }
+                data: { totalUnitsEarned: 0, overallGPA: 0 }
             };
         }
         return {
@@ -322,15 +341,15 @@ module.exports.searchCourses = (userId, keyword) => {
 };
 
 
-// 9. Sort Courses (by grade, credits, courseCode, or title)
+// 9. Sort Courses (by grade, units, courseCode, or title)
 module.exports.sortCourses = (userId, by, order) => {
-    let allowedFields = ["grade", "credits", "courseCode", "title"];
+    let allowedFields = ["grade", "units", "courseCode", "title"];
     let sortOrder = order || "asc";
 
     if (!allowedFields.includes(by)) {
         return Promise.resolve({
             code: 400,
-            message: "Invalid sort field. Allowed: grade, credits, courseCode, title."
+            message: "Invalid sort field. Allowed: grade, units, courseCode, title."
         });
     }
     if (sortOrder !== "asc" && sortOrder !== "desc") {

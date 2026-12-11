@@ -27,19 +27,20 @@ const courseSchema = new mongoose.Schema({
     },
     semester: {
         type: String,
-        required: [true, "Semester is required (e.g., Fall 2025)."],
+        required: [true, "Semester is required (e.g., 1st Semester - 2025)."],
         trim: true
     },
-    credits: {
+    units: {
         type: Number,
-        required: [true, "Credits are required."],
-        min: [1, "Credits must be at least 1."]
+        required: [true, "Units are required."],
+        min: [1, "Units must be at least 1."]
     },
+    // Percentage grade; converted to the 4.0 scale when computing the GPA
     grade: {
         type: Number,
         default: null,
-        min: [0, "Grade cannot be less than 0."],
-        max: [4, "Grade cannot exceed 4.0."]
+        min: [60, "Grade cannot be less than 60."],
+        max: [100, "Grade cannot exceed 100."]
     },
     status: {
         type: String,

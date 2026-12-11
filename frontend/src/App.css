@@ -101,7 +101,7 @@ a:hover {
     white-space: nowrap;
 }
 
-/* Course codes, credits, grades, GPA */
+/* Course codes, units, grades, GPA */
 .num,
 .cell-code,
 .input--mono {
@@ -755,7 +755,7 @@ input[type="number"].input {
     color: var(--color-ink);
 }
 
-/* GPA and credits are the key figures: yellow */
+/* GPA and units are the key figures: yellow */
 .summary__item:nth-child(-n + 2) .summary__value {
     color: var(--color-highlight);
 }

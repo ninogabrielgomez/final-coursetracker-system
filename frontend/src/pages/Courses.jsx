@@ -12,7 +12,7 @@ const emptyForm = {
     title: "",
     instructor: "",
     semester: "",
-    credits: "",
+    units: "",
     grade: "",
     status: "Enrolled"
 };
@@ -21,7 +21,7 @@ const statuses = ["Enrolled", "Completed", "Dropped"];
 
 const sortLabels = {
     grade: "Grade",
-    credits: "Credits",
+    units: "Units",
     courseCode: "Course code",
     title: "Title"
 };
@@ -35,8 +35,9 @@ const orderLabel = (by, order) => {
     return isText ? "A to Z" : "Lowest first";
 };
 
-// Grades are stored as numbers from 0 to 4; show them as 3.50, 4.00, ...
-const formatGrade = (grade) => (grade === null || grade === undefined ? null : Number(grade).toFixed(2));
+// Grades are percentages (60 to 100); the GPA is on the 4.0 scale and shown as 3.50, 4.00, ...
+const formatGrade = (grade) => (grade === null || grade === undefined ? null : String(grade));
+const formatGPA = (gpa) => Number(gpa).toFixed(2);
 
 
 function Courses() {
@@ -157,7 +158,7 @@ function Courses() {
             title: course.title,
             instructor: course.instructor,
             semester: course.semester,
-            credits: String(course.credits),
+            units: String(course.units),
             grade: course.grade === null ? "" : String(course.grade),
             status: course.status
         });
@@ -182,7 +183,7 @@ function Courses() {
             title: form.title,
             instructor: form.instructor,
             semester: form.semester,
-            credits: Number(form.credits),
+            units: Number(form.units),
             grade: form.grade === "" ? null : Number(form.grade),
             status: form.status
         };
@@ -311,7 +312,7 @@ function Courses() {
     // ---------- Display helpers ----------
 
     // The server reports 0 when nothing is graded yet; show a dash instead of a 0.00 GPA
-    const hasGpa = gpa !== null && gpa.totalCreditsEarned > 0;
+    const hasGpa = gpa !== null && gpa.totalUnitsEarned > 0;
 
     // Semesters already on record, offered as suggestions in every semester field
     const knownSemesters = [...new Set(courses.map((course) => course.semester))];
@@ -387,12 +388,12 @@ function Courses() {
                     <dl className="summary__grid">
                         <div className="summary__item">
                             <dt>Overall GPA</dt>
-                            <dd className="num summary__value">{hasGpa ? formatGrade(gpa.overallGPA) : "—"}</dd>
+                            <dd className="num summary__value">{hasGpa ? formatGPA(gpa.overallGPA) : "—"}</dd>
                             <dd className="summary__note">{hasGpa ? "Completed, graded courses" : "No graded courses yet"}</dd>
                         </div>
                         <div className="summary__item">
-                            <dt>Credits earned</dt>
-                            <dd className="num summary__value">{gpa ? gpa.totalCreditsEarned : "—"}</dd>
+                            <dt>Units earned</dt>
+                            <dd className="num summary__value">{gpa ? gpa.totalUnitsEarned : "—"}</dd>
                             <dd className="summary__note">Counted toward GPA</dd>
                         </div>
                         <div className="summary__item">
@@ -511,7 +512,7 @@ function Courses() {
                                         <th scope="col">Title</th>
                                         <th scope="col">Instructor</th>
                                         <th scope="col">Semester</th>
-                                        <th scope="col" className="align-end">Credits</th>
+                                        <th scope="col" className="align-end">Units</th>
                                         <th scope="col" className="align-end">Grade</th>
                                         <th scope="col">Status</th>
                                         <th scope="col" className="align-end"><span className="visually-hidden">Actions</span></th>
@@ -524,7 +525,7 @@ function Courses() {
                                             <td data-label="Title" className="cell-title">{course.title}</td>
                                             <td data-label="Instructor">{course.instructor}</td>
                                             <td data-label="Semester">{course.semester}</td>
-                                            <td data-label="Credits" className="align-end num">{course.credits}</td>
+                                            <td data-label="Units" className="align-end num">{course.units}</td>
                                             <td data-label="Grade" className="align-end num">
                                                 {formatGrade(course.grade) ?? (
                                                     <span className="text-faint" aria-label="No grade">—</span>
@@ -574,7 +575,7 @@ function Courses() {
                     <form className="archive-panel__form" onSubmit={askArchive}>
                         <label htmlFor="archiveSemester" className="field-label">Semester</label>
                         <div className="toolbar__controls">
-                            <input type="text" id="archiveSemester" className="input input--semester" placeholder="Fall 2025"
+                            <input type="text" id="archiveSemester" className="input input--semester" placeholder="1st Semester - 2025"
                                 list="semester-options" value={archiveSemester}
                                 onChange={(event) => setArchiveSemester(event.target.value)} required />
                             <button type="submit" className="button button--danger-outline"><Icon name="archive" size={16} />Archive…</button>
@@ -620,7 +621,7 @@ function Courses() {
                             </div>
                             <div className="field">
                                 <label htmlFor="semester" className="field-label">Semester</label>
-                                <input type="text" id="semester" name="semester" className="input" placeholder="Fall 2025"
+                                <input type="text" id="semester" name="semester" className="input" placeholder="1st Semester - 2025"
                                     list="semester-options" autoComplete="off"
                                     value={form.semester} onChange={handleFormChange} required />
                             </div>
@@ -635,16 +636,16 @@ function Courses() {
                                     value={form.instructor} onChange={handleFormChange} required />
                             </div>
                             <div className="field">
-                                <label htmlFor="credits" className="field-label">Credits</label>
-                                <input type="number" id="credits" name="credits" className="input input--mono" min="1"
-                                    inputMode="numeric" value={form.credits} onChange={handleFormChange} required />
+                                <label htmlFor="units" className="field-label">Units</label>
+                                <input type="number" id="units" name="units" className="input input--mono" min="1"
+                                    inputMode="numeric" value={form.units} onChange={handleFormChange} required />
                             </div>
                             <div className="field">
                                 <label htmlFor="grade" className="field-label">
-                                    Grade <span className="field-hint">0 to 4.0, optional</span>
+                                    Grade <span className="field-hint">60 to 100, optional</span>
                                 </label>
                                 <input type="number" id="grade" name="grade" className="input input--mono"
-                                    min="0" max="4" step="0.01" inputMode="decimal"
+                                    min="60" max="100" step="0.01" inputMode="decimal"
                                     value={form.grade} onChange={handleFormChange} />
                             </div>
                             <div className="field field--full">

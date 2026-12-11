@@ -170,9 +170,9 @@ http://localhost:4500/api/courses
     "courseCode": "IT101",
     "title": "Intro to Computing",
     "instructor": "Prof. Santos",
-    "semester": "Fall 2025",
-    "credits": 3,
-    "grade": 3.5,
+    "semester": "1st Semester - 2025",
+    "units": 3,
+    "grade": 95,
     "status": "Completed"
 }
 
@@ -181,9 +181,9 @@ http://localhost:4500/api/courses
     "courseCode": "IT102",
     "title": "Programming 1",
     "instructor": "Prof. Reyes",
-    "semester": "Fall 2025",
-    "credits": 4,
-    "grade": 3.0,
+    "semester": "1st Semester - 2025",
+    "units": 4,
+    "grade": 90,
     "status": "Completed"
 }
 
@@ -192,8 +192,8 @@ http://localhost:4500/api/courses
     "courseCode": "ge105",
     "title": "Purposive Communication",
     "instructor": "Prof. Lim",
-    "semester": "Fall 2025",
-    "credits": 3,
+    "semester": "1st Semester - 2025",
+    "units": 3,
     "status": "Dropped"
 }
 
@@ -202,8 +202,8 @@ http://localhost:4500/api/courses
     "courseCode": "IT201",
     "title": "Data Structures",
     "instructor": "Prof. Cruz",
-    "semester": "Spring 2026",
-    "credits": 3
+    "semester": "2nd Semester - 2026",
+    "units": 3
 }
 
 --- 1E: IT202 ---
@@ -211,8 +211,8 @@ http://localhost:4500/api/courses
     "courseCode": "IT202",
     "title": "Web Development",
     "instructor": "Prof. Santos",
-    "semester": "Spring 2026",
-    "credits": 3
+    "semester": "2nd Semester - 2026",
+    "units": 3
 }
 
 EXPECTED: "code": 201 and "... is now added!"
@@ -240,7 +240,7 @@ Request names: Filter by Semester / Filter by Status - Enrolled /
                Filter by Status - Dropped / Filter by Semester and Status
 
 GET
-http://localhost:4500/api/courses?semester=Fall%202025
+http://localhost:4500/api/courses?semester=1st%20Semester%20-%202025
 EXPECTED: 3 courses - IT101, IT102, GE105
 
 GET
@@ -252,7 +252,7 @@ http://localhost:4500/api/courses?status=Dropped
 EXPECTED: 1 course - GE105
 
 GET
-http://localhost:4500/api/courses?semester=Spring%202026&status=Enrolled
+http://localhost:4500/api/courses?semester=2nd%20Semester%20-%202026&status=Enrolled
 EXPECTED: 2 courses - IT201, IT202
 
 NOTE: %20 means a space. Status is case-sensitive (Enrolled, not enrolled).
@@ -277,8 +277,11 @@ Request name: Get GPA
 GET
 http://localhost:4500/api/courses/gpa
 
-EXPECTED: "totalCreditsEarned": 7, "overallGPA": 3.21
-MATH: (3.5 x 3 + 3.0 x 4) / 7 = 22.5 / 7 = 3.21
+EXPECTED: "totalUnitsEarned": 7, "overallGPA": 3.21
+GRADE POINTS (4.0 scale): 97-100 = 4.0, 93-96 = 3.5, 89-92 = 3.0,
+  85-88 = 2.5, 80-84 = 2.0, 75-79 = 1.5, 70-74 = 1.0, 60-69 = 0.0
+IT101: 95 = 3.5 points, IT102: 90 = 3.0 points
+MATH: (3.5 x 3 units + 3.0 x 4 units) / 7 units = 22.5 / 7 = 3.21
 Only Ana's Completed courses with a grade are counted.
 
 
@@ -317,20 +320,20 @@ PART 5 - BONUS FEATURE 2: SORT COURSES
 
 STEP 7. SORT COURSES
 Request names: Sort by Grade - Highest / Sort by Grade - Lowest /
-               Sort by Credits / Sort by Course Code / Sort by Title
+               Sort by Units / Sort by Course Code / Sort by Title
 
 GET
 http://localhost:4500/api/courses/sort?by=grade&order=desc
-EXPECTED: "count": 2 - IT101 (3.5), IT102 (3.0)
+EXPECTED: "count": 2 - IT101 (95), IT102 (90)
 Courses without a grade are not included.
 
 GET
 http://localhost:4500/api/courses/sort?by=grade&order=asc
-EXPECTED: IT102 (3.0), IT101 (3.5)
+EXPECTED: IT102 (90), IT101 (95)
 
 GET
-http://localhost:4500/api/courses/sort?by=credits&order=desc
-EXPECTED: IT102 (4 credits) first, then the 3-credit courses
+http://localhost:4500/api/courses/sort?by=units&order=desc
+EXPECTED: IT102 (4 units) first, then the 3-unit courses
 
 GET
 http://localhost:4500/api/courses/sort?by=courseCode
@@ -347,7 +350,7 @@ Request names: Sort - Invalid Field / Sort - Invalid Order
 
 GET
 http://localhost:4500/api/courses/sort?by=color
-EXPECTED: "code": 400, "Invalid sort field. Allowed: grade, credits, courseCode, title."
+EXPECTED: "code": 400, "Invalid sort field. Allowed: grade, units, courseCode, title."
 
 GET
 http://localhost:4500/api/courses/sort?by=grade&order=up
@@ -365,18 +368,19 @@ PUT  (replace IT201_ID)
 http://localhost:4500/api/courses/IT201_ID
 
 {
-    "grade": 4.0,
+    "grade": 98,
     "status": "Completed"
 }
 
 EXPECTED: "Course updated successfully!"
 
 >> Run "Get GPA" again
-EXPECTED: "totalCreditsEarned": 10, "overallGPA": 3.45
-MATH: (22.5 + 4.0 x 3) / 10 = 34.5 / 10 = 3.45
+EXPECTED: "totalUnitsEarned": 10, "overallGPA": 3.45
+IT201: 98 = 4.0 points
+MATH: (22.5 + 4.0 x 3 units) / 10 units = 34.5 / 10 = 3.45
 
 >> Run "Sort by Grade - Highest" again
-EXPECTED: "count": 3 - IT201 (4.0) is now on top, then IT101, IT102
+EXPECTED: "count": 3 - IT201 (98) is now on top, then IT101, IT102
 
 
 STEP 10. UPDATE COURSE (PATCH)
@@ -386,17 +390,24 @@ PATCH  (replace IT202_ID)
 http://localhost:4500/api/courses/IT202_ID
 
 {
-    "credits": 4
+    "units": 4
 }
 
-EXPECTED: "credits": 4
+EXPECTED: "units": 4
 
 --- Same URL, invalid grade ---
 {
-    "grade": 5
+    "grade": 101
 }
 
-EXPECTED: "code": 400, error contains "Grade cannot exceed 4.0."
+EXPECTED: "code": 400, error contains "Grade cannot exceed 100."
+
+--- Same URL, grade below 60 ---
+{
+    "grade": 50
+}
+
+EXPECTED: "code": 400, error contains "Grade cannot be less than 60."
 
 
 =====================================================================
@@ -405,7 +416,7 @@ PART 7 - VALIDATION
 
 STEP 11. VALIDATION ERRORS
 Request names: Add Course - Duplicate / Add Course - Missing Fields /
-               Add Course - Invalid Status / Add Course - Zero Credits /
+               Add Course - Invalid Status / Add Course - Zero Units /
                Get Course - Not Found
 
 POST
@@ -419,30 +430,30 @@ EXPECTED: "Oops! Duplicate course found for this semester!"
     "courseCode": "IT999"
 }
 
-EXPECTED: "code": 400, error lists the missing title, instructor, semester, credits
+EXPECTED: "code": 400, error lists the missing title, instructor, semester, units
 
 --- Invalid status ---
 {
     "courseCode": "IT301",
     "title": "Networking",
     "instructor": "Prof. Tan",
-    "semester": "Spring 2026",
-    "credits": 3,
+    "semester": "2nd Semester - 2026",
+    "units": 3,
     "status": "Passed"
 }
 
 EXPECTED: "code": 400, "Passed" is not an allowed status
 
---- Zero credits ---
+--- Zero units ---
 {
     "courseCode": "IT301",
     "title": "Networking",
     "instructor": "Prof. Tan",
-    "semester": "Spring 2026",
-    "credits": 0
+    "semester": "2nd Semester - 2026",
+    "units": 0
 }
 
-EXPECTED: "code": 400, "Credits must be at least 1."
+EXPECTED: "code": 400, "Units must be at least 1."
 
 --- Course that does not exist ---
 GET
@@ -462,13 +473,13 @@ POST
 http://localhost:4500/api/courses/archive-semester
 
 {
-    "semester": "Fall 2025"
+    "semester": "1st Semester - 2025"
 }
 
-EXPECTED: "Fall 2025 courses archived successfully!", "archivedCount": 3
+EXPECTED: "1st Semester - 2025 courses archived successfully!", "archivedCount": 3
 
 >> Send it again
-EXPECTED: "No active courses found for Fall 2025."
+EXPECTED: "No active courses found for 1st Semester - 2025."
 
 
 STEP 13. ARCHIVE LOCK
@@ -478,7 +489,7 @@ PUT  (replace IT101_ID)
 http://localhost:4500/api/courses/IT101_ID
 
 {
-    "grade": 4.0
+    "grade": 98
 }
 
 EXPECTED: "Cannot update an archived course."
@@ -504,8 +515,8 @@ http://localhost:4500/api/courses
     "courseCode": "IT999",
     "title": "Wrong Course",
     "instructor": "Prof. Unknown",
-    "semester": "Spring 2026",
-    "credits": 3
+    "semester": "2nd Semester - 2026",
+    "units": 3
 }
 
 >> Copy its _id to the top of this file (IT999_ID)
@@ -557,7 +568,7 @@ EXPECTED: "There is no course found."
 
 GET  (Get GPA)
 http://localhost:4500/api/courses/gpa
-EXPECTED: "totalCreditsEarned": 0, "overallGPA": 0
+EXPECTED: "totalUnitsEarned": 0, "overallGPA": 0
 
 GET  (Get Specific Course, using Ana's IT101_ID)
 http://localhost:4500/api/courses/IT101_ID
@@ -601,24 +612,27 @@ http://localhost:5173/signin   (http://localhost:5173 opens it too)
 
 STEP 19. COURSES PAGE (signed in as Ana)
 http://localhost:5173/courses
-- Shows "Welcome, Ana Dela Cruz!", her GPA (3.45, 10 credits earned),
-  and a table of her 5 courses. Fall 2025 courses show "Archived".
-- Add a Course: fill in the form and click "Add Course".
-  The table and GPA refresh. Adding the same code and semester again
-  shows "Oops! Duplicate course found for this semester!"
-- Edit: click "Edit" on a course, change the grade, click "Save Changes".
-  A grade above 4 cannot be saved.
-- Delete: click "Delete" on a course and confirm.
-- Find Courses:
-    Filter  - Semester "Spring 2026" and/or a Status, click "Filter"
+- The top bar shows "Ana Dela Cruz". The summary shows Overall GPA 3.45,
+  Units earned 10, and her 5 courses. 1st Semester - 2025 courses show
+  "Archived" and "Locked".
+- Add course: click "Add course", fill in the form (Grade is 60 to 100,
+  optional), click "Add course". The table and GPA refresh. Adding the
+  same code and semester again shows
+  "Oops! Duplicate course found for this semester!"
+- Edit: click "Edit" on a course, change the grade, click "Save changes".
+  A grade below 60 or above 100 cannot be saved.
+- Delete: click "Delete" on a course, then "Delete course" to confirm.
+- Toolbar:
     Search  - type "santos", click "Search"
-    Sort    - Grade, Highest to lowest, click "Sort"
-    "Show All Courses" goes back to the full list.
-- Archive a Semester: type "Spring 2026", click "Archive" and confirm.
-  Those rows now show "Archived" instead of Edit and Delete.
+    Filter  - Semester "2nd Semester - 2026" and/or a Status, click "Filter"
+    Sort    - Grade, Highest first, click "Sort"
+    "Reset to all courses" goes back to the full list.
+- Archive a semester: type "2nd Semester - 2026", click "Archive...",
+  then "Archive semester" to confirm. Those rows now show "Locked"
+  instead of Edit and Delete.
 
 STEP 20. SIGN OUT AND PROTECTED PAGE
-- Click "Sign Out": the Sign In page opens.
+- Click "Sign out": the Sign In page opens.
 - Type http://localhost:5173/courses in the address bar: it sends you
   back to Sign In, because there is no token.
 - Sign in as ben@example.com / password456: Ben sees only his own course.
