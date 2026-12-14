@@ -1,0 +1,1659 @@
+{
+    "info": {
+        "name": "COURSE TRACKER",
+        "description": "Course Tracker System - Finals\n\nHow to run:\n1. Start the backend: cd backend, then npx nodemon app.js (port 4500).\n2. Right-click this collection > Run collection > Run COURSE TRACKER.\n\nRun the requests in order, from top to bottom. Each one has tests that check the response, so you can see every feature pass. Sign In saves the JWT in the {{token}} variable automatically, and every course request sends it as a Bearer token.\n\nA new student email is made on every run, so the collection can be run again without clearing the database.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "auth": {
+        "type": "bearer",
+        "bearer": [
+            {
+                "key": "token",
+                "value": "{{token}}",
+                "type": "string"
+            }
+        ]
+    },
+    "item": [
+        {
+            "name": "0. User Authentication",
+            "item": [
+                {
+                    "name": "Sign Up",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/users/register",
+                        "description": "Creates the student Ana. A new email is made on every run, so the collection can be run again without clearing the database.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"firstName\": \"Ana\",\n    \"lastName\": \"Dela Cruz\",\n    \"email\": \"{{anaEmail}}\",\n    \"password\": \"password123\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "// A new email on every run, so the collection can be run again without clearing the database",
+                                    "pm.collectionVariables.set(\"anaEmail\", \"ana.\" + Date.now() + \"@example.com\");"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 201\", () => pm.expect(r.code).to.eql(201));",
+                                    "pm.test(\"message: Welcome, Ana! Your account has been created.\", () => pm.expect(r.message).to.eql(\"Welcome, Ana! Your account has been created.\"));",
+                                    "pm.test(\"password is not returned\", () => pm.expect(r.data).to.not.have.property(\"password\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Sign Up - Duplicate Email",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/users/register",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"firstName\": \"Ana\",\n    \"lastName\": \"Dela Cruz\",\n    \"email\": \"{{anaEmail}}\",\n    \"password\": \"password123\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 409\", () => pm.expect(r.code).to.eql(409));",
+                                    "pm.test(\"message: This email is already registered.\", () => pm.expect(r.message).to.eql(\"This email is already registered.\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Sign Up - Short Password",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/users/register",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"firstName\": \"Test\",\n    \"lastName\": \"User\",\n    \"email\": \"test@example.com\",\n    \"password\": \"123\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 400\", () => pm.expect(r.code).to.eql(400));",
+                                    "pm.test(\"message: Password must be at least 8 characters.\", () => pm.expect(r.message).to.eql(\"Password must be at least 8 characters.\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Sign Up - Missing Fields",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/users/register",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"email\": \"test@example.com\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 400\", () => pm.expect(r.code).to.eql(400));",
+                                    "pm.test(\"message: First name, last name, email, and password are required.\", () => pm.expect(r.message).to.eql(\"First name, last name, email, and password are required.\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Sign In - Wrong Password",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/users/login",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"email\": \"{{anaEmail}}\",\n    \"password\": \"wrongpassword\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 401\", () => pm.expect(r.code).to.eql(401));",
+                                    "pm.test(\"message: Incorrect email or password.\", () => pm.expect(r.message).to.eql(\"Incorrect email or password.\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Sign In",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/users/login",
+                        "description": "Signs in as Ana. The script saves the JWT in the {{token}} variable, and every course request sends it.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"email\": \"{{anaEmail}}\",\n    \"password\": \"password123\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 200\", () => pm.expect(r.code).to.eql(200));",
+                                    "pm.test(\"message: Sign in successful! Welcome back, Ana.\", () => pm.expect(r.message).to.eql(\"Sign in successful! Welcome back, Ana.\"));",
+                                    "pm.test(\"returns a JWT access token\", () => pm.expect(r.accessToken.split(\".\")).to.have.lengthOf(3));",
+                                    "// Save the token for the next requests",
+                                    "if (r.accessToken) { pm.collectionVariables.set(\"token\", r.accessToken); }"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "My Profile",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/users/details"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 200\", () => pm.expect(r.code).to.eql(200));",
+                                    "pm.test(\"profile belongs to Ana\", () => pm.expect(r.data.firstName).to.eql(\"Ana\"));",
+                                    "pm.test(\"password is not returned\", () => pm.expect(r.data).to.not.have.property(\"password\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Courses - No Token",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 401\", () => pm.expect(r.code).to.eql(401));",
+                                    "pm.test(\"message: Access denied. Please sign in.\", () => pm.expect(r.message).to.eql(\"Access denied. Please sign in.\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Courses - Fake Token",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses",
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "abc123",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 401\", () => pm.expect(r.code).to.eql(401));",
+                                    "pm.test(\"message: Your session is invalid or has expired. Please sign in again.\", () => pm.expect(r.message).to.eql(\"Your session is invalid or has expired. Please sign in again.\"));"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "1. Create Courses",
+            "item": [
+                {
+                    "name": "Add Course - IT101",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"courseCode\": \"IT101\",\n    \"title\": \"Intro to Computing\",\n    \"instructor\": \"Prof. Santos\",\n    \"semester\": \"1st Semester - 2025\",\n    \"units\": 3,\n    \"grade\": 95,\n    \"status\": \"Completed\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 201\", () => pm.expect(r.code).to.eql(201));",
+                                    "pm.test(\"message: IT101 is now added!\", () => pm.expect(r.message).to.eql(\"IT101 is now added!\"));",
+                                    "if (r.data && r.data._id) { pm.collectionVariables.set(\"it101Id\", r.data._id); }"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Add Course - IT102",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"courseCode\": \"IT102\",\n    \"title\": \"Programming 1\",\n    \"instructor\": \"Prof. Reyes\",\n    \"semester\": \"1st Semester - 2025\",\n    \"units\": 4,\n    \"grade\": 90,\n    \"status\": \"Completed\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 201\", () => pm.expect(r.code).to.eql(201));",
+                                    "pm.test(\"message: IT102 is now added!\", () => pm.expect(r.message).to.eql(\"IT102 is now added!\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Add Course - GE105 (lowercase)",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses",
+                        "description": "The code is sent in lowercase on purpose; it is saved in uppercase.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"courseCode\": \"ge105\",\n    \"title\": \"Purposive Communication\",\n    \"instructor\": \"Prof. Lim\",\n    \"semester\": \"1st Semester - 2025\",\n    \"units\": 3,\n    \"status\": \"Dropped\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 201\", () => pm.expect(r.code).to.eql(201));",
+                                    "pm.test(\"code saved in uppercase\", () => pm.expect(r.data.courseCode).to.eql(\"GE105\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Add Course - IT201",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"courseCode\": \"IT201\",\n    \"title\": \"Data Structures\",\n    \"instructor\": \"Prof. Cruz\",\n    \"semester\": \"2nd Semester - 2026\",\n    \"units\": 3\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 201\", () => pm.expect(r.code).to.eql(201));",
+                                    "pm.test(\"default status is Enrolled\", () => pm.expect(r.data.status).to.eql(\"Enrolled\"));",
+                                    "if (r.data && r.data._id) { pm.collectionVariables.set(\"it201Id\", r.data._id); }"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Add Course - IT202",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"courseCode\": \"IT202\",\n    \"title\": \"Web Development\",\n    \"instructor\": \"Prof. Santos\",\n    \"semester\": \"2nd Semester - 2026\",\n    \"units\": 3\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 201\", () => pm.expect(r.code).to.eql(201));",
+                                    "pm.test(\"message: IT202 is now added!\", () => pm.expect(r.message).to.eql(\"IT202 is now added!\"));",
+                                    "if (r.data && r.data._id) { pm.collectionVariables.set(\"it202Id\", r.data._id); }"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "2. Read Courses",
+            "item": [
+                {
+                    "name": "Get All Courses",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 200\", () => pm.expect(r.code).to.eql(200));",
+                                    "pm.test(\"count is 5\", () => pm.expect(r.count).to.eql(5));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Filter by Semester",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses?semester=1st%20Semester%20-%202025"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"courses: IT101, IT102, GE105\", () => pm.expect(r.data.map(c => c.courseCode).sort()).to.eql([\"GE105\",\"IT101\",\"IT102\"]));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Filter by Status - Enrolled",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses?status=Enrolled"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"courses: IT201, IT202\", () => pm.expect(r.data.map(c => c.courseCode).sort()).to.eql([\"IT201\",\"IT202\"]));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Filter by Status - Dropped",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses?status=Dropped"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"courses: GE105\", () => pm.expect(r.data.map(c => c.courseCode).sort()).to.eql([\"GE105\"]));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Filter by Semester and Status",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses?semester=2nd%20Semester%20-%202026&status=Enrolled"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"courses: IT201, IT202\", () => pm.expect(r.data.map(c => c.courseCode).sort()).to.eql([\"IT201\",\"IT202\"]));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Get Specific Course",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/{{it101Id}}"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 200\", () => pm.expect(r.code).to.eql(200));",
+                                    "pm.test(\"message: Course found successfully!\", () => pm.expect(r.message).to.eql(\"Course found successfully!\"));",
+                                    "pm.test(\"course is IT101\", () => pm.expect(r.data.courseCode).to.eql(\"IT101\"));"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "3. GPA",
+            "item": [
+                {
+                    "name": "Get GPA",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/gpa",
+                        "description": "Grades are percentages converted to the 4.0 scale: 97-100 = 4.0, 93-96 = 3.5, 89-92 = 3.0, 85-88 = 2.5, 80-84 = 2.0, 75-79 = 1.5, 70-74 = 1.0, 60-69 = 0.0.\n\nIT101: 95 = 3.5 points x 3 units, IT102: 90 = 3.0 points x 4 units.\nGPA = (10.5 + 12) / 7 = 3.21"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 200\", () => pm.expect(r.code).to.eql(200));",
+                                    "pm.test(\"total units earned is 7\", () => pm.expect(r.data.totalUnitsEarned).to.eql(7));",
+                                    "pm.test(\"overall GPA is 3.21\", () => pm.expect(r.data.overallGPA).to.eql(3.21));"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "4. Bonus Feature 1 - Keyword Search",
+            "item": [
+                {
+                    "name": "Search by Course Code",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/search?keyword=it1"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"courses: IT101, IT102\", () => pm.expect(r.data.map(c => c.courseCode).sort()).to.eql([\"IT101\",\"IT102\"]));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Search by Instructor",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/search?keyword=santos"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"courses: IT101, IT202\", () => pm.expect(r.data.map(c => c.courseCode).sort()).to.eql([\"IT101\",\"IT202\"]));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Search by Title",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/search?keyword=DATA"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"courses: IT201\", () => pm.expect(r.data.map(c => c.courseCode).sort()).to.eql([\"IT201\"]));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Search - No Result",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/search?keyword=xyz"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 200\", () => pm.expect(r.code).to.eql(200));",
+                                    "pm.test(\"message: No courses found for \\\"xyz\\\".\", () => pm.expect(r.message).to.eql(\"No courses found for \\\"xyz\\\".\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Search - No Keyword",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/search"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 400\", () => pm.expect(r.code).to.eql(400));",
+                                    "pm.test(\"message: Keyword is required (e.g., ?keyword=data).\", () => pm.expect(r.message).to.eql(\"Keyword is required (e.g., ?keyword=data).\"));"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "5. Bonus Feature 2 - Sort Courses",
+            "item": [
+                {
+                    "name": "Sort by Grade - Highest",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/sort?by=grade&order=desc"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"courses: IT101, IT102\", () => pm.expect(r.data.map(c => c.courseCode)).to.eql([\"IT101\",\"IT102\"]));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Sort by Grade - Lowest",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/sort?by=grade&order=asc"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"courses: IT102, IT101\", () => pm.expect(r.data.map(c => c.courseCode)).to.eql([\"IT102\",\"IT101\"]));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Sort by Units",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/sort?by=units&order=desc"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"IT102 (4 units) is first\", () => pm.expect(r.data[0].courseCode).to.eql(\"IT102\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Sort by Course Code",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/sort?by=courseCode"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"courses: GE105, IT101, IT102, IT201, IT202\", () => pm.expect(r.data.map(c => c.courseCode)).to.eql([\"GE105\",\"IT101\",\"IT102\",\"IT201\",\"IT202\"]));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Sort by Title",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/sort?by=title&order=asc"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"titles in A to Z order\", () => pm.expect(r.data.map(c => c.title)).to.eql([\"Data Structures\", \"Intro to Computing\", \"Programming 1\", \"Purposive Communication\", \"Web Development\"]));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Sort - Invalid Field",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/sort?by=color"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 400\", () => pm.expect(r.code).to.eql(400));",
+                                    "pm.test(\"message: Invalid sort field. Allowed: grade, units, courseCode, title.\", () => pm.expect(r.message).to.eql(\"Invalid sort field. Allowed: grade, units, courseCode, title.\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Sort - Invalid Order",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/sort?by=grade&order=up"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 400\", () => pm.expect(r.code).to.eql(400));",
+                                    "pm.test(\"message: Invalid order. Use asc or desc.\", () => pm.expect(r.message).to.eql(\"Invalid order. Use asc or desc.\"));"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "6. Update Courses",
+            "item": [
+                {
+                    "name": "Update Course - PUT",
+                    "request": {
+                        "method": "PUT",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/{{it201Id}}",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"grade\": 98,\n    \"status\": \"Completed\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 200\", () => pm.expect(r.code).to.eql(200));",
+                                    "pm.test(\"message: Course updated successfully!\", () => pm.expect(r.message).to.eql(\"Course updated successfully!\"));",
+                                    "pm.test(\"grade is now 98\", () => pm.expect(r.data.grade).to.eql(98));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Get GPA - After Update",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/gpa",
+                        "description": "IT201: 98 = 4.0 points x 3 units.\nGPA = (22.5 + 12) / 10 = 3.45"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"total units earned is 10\", () => pm.expect(r.data.totalUnitsEarned).to.eql(10));",
+                                    "pm.test(\"overall GPA is 3.45\", () => pm.expect(r.data.overallGPA).to.eql(3.45));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Sort by Grade - After Update",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/sort?by=grade&order=desc"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"courses: IT201, IT101, IT102\", () => pm.expect(r.data.map(c => c.courseCode)).to.eql([\"IT201\",\"IT101\",\"IT102\"]));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Update Course - PATCH",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/{{it202Id}}",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"units\": 4\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 200\", () => pm.expect(r.code).to.eql(200));",
+                                    "pm.test(\"units is now 4\", () => pm.expect(r.data.units).to.eql(4));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Update Course - Grade Above 100",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/{{it202Id}}",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"grade\": 101\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 400\", () => pm.expect(r.code).to.eql(400));",
+                                    "pm.test(\"error contains: Grade cannot exceed 100.\", () => pm.expect(r.error).to.include(\"Grade cannot exceed 100.\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Update Course - Grade Below 60",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/{{it202Id}}",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"grade\": 50\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 400\", () => pm.expect(r.code).to.eql(400));",
+                                    "pm.test(\"error contains: Grade cannot be less than 60.\", () => pm.expect(r.error).to.include(\"Grade cannot be less than 60.\"));"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "7. Validation",
+            "item": [
+                {
+                    "name": "Add Course - Duplicate",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"courseCode\": \"IT101\",\n    \"title\": \"Intro to Computing\",\n    \"instructor\": \"Prof. Santos\",\n    \"semester\": \"1st Semester - 2025\",\n    \"units\": 3,\n    \"grade\": 95,\n    \"status\": \"Completed\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"message: Oops! Duplicate course found for this semester!\", () => pm.expect(r.message).to.eql(\"Oops! Duplicate course found for this semester!\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Add Course - Missing Fields",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"courseCode\": \"IT999\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 400\", () => pm.expect(r.code).to.eql(400));",
+                                    "pm.test(\"error contains: Course title is required.\", () => pm.expect(r.error).to.include(\"Course title is required.\"));",
+                                    "pm.test(\"error contains: Units are required.\", () => pm.expect(r.error).to.include(\"Units are required.\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Add Course - Invalid Status",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"courseCode\": \"IT301\",\n    \"title\": \"Networking\",\n    \"instructor\": \"Prof. Tan\",\n    \"semester\": \"2nd Semester - 2026\",\n    \"units\": 3,\n    \"status\": \"Passed\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 400\", () => pm.expect(r.code).to.eql(400));",
+                                    "pm.test(\"error contains: Passed\", () => pm.expect(r.error).to.include(\"Passed\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Add Course - Zero Units",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"courseCode\": \"IT301\",\n    \"title\": \"Networking\",\n    \"instructor\": \"Prof. Tan\",\n    \"semester\": \"2nd Semester - 2026\",\n    \"units\": 0\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 400\", () => pm.expect(r.code).to.eql(400));",
+                                    "pm.test(\"error contains: Units must be at least 1.\", () => pm.expect(r.error).to.include(\"Units must be at least 1.\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Get Course - Not Found",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/000000000000000000000000"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 404\", () => pm.expect(r.code).to.eql(404));",
+                                    "pm.test(\"message: Course not found.\", () => pm.expect(r.message).to.eql(\"Course not found.\"));"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "8. Archive Semester",
+            "item": [
+                {
+                    "name": "Archive Semester",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/archive-semester",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"semester\": \"1st Semester - 2025\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 200\", () => pm.expect(r.code).to.eql(200));",
+                                    "pm.test(\"message: 1st Semester - 2025 courses archived successfully!\", () => pm.expect(r.message).to.eql(\"1st Semester - 2025 courses archived successfully!\"));",
+                                    "pm.test(\"3 courses archived\", () => pm.expect(r.archivedCount).to.eql(3));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Archive Semester - Already Archived",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/archive-semester",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"semester\": \"1st Semester - 2025\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 404\", () => pm.expect(r.code).to.eql(404));",
+                                    "pm.test(\"message: No active courses found for 1st Semester - 2025.\", () => pm.expect(r.message).to.eql(\"No active courses found for 1st Semester - 2025.\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Update Archived Course",
+                    "request": {
+                        "method": "PUT",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/{{it101Id}}",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"grade\": 98\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 400\", () => pm.expect(r.code).to.eql(400));",
+                                    "pm.test(\"message: Cannot update an archived course.\", () => pm.expect(r.message).to.eql(\"Cannot update an archived course.\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Delete Archived Course",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/{{it101Id}}"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 400\", () => pm.expect(r.code).to.eql(400));",
+                                    "pm.test(\"message: Cannot delete an archived course.\", () => pm.expect(r.message).to.eql(\"Cannot delete an archived course.\"));"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "9. Delete Course",
+            "item": [
+                {
+                    "name": "Add Course - Mistake",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"courseCode\": \"IT999\",\n    \"title\": \"Wrong Course\",\n    \"instructor\": \"Prof. Unknown\",\n    \"semester\": \"2nd Semester - 2026\",\n    \"units\": 3\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 201\", () => pm.expect(r.code).to.eql(201));",
+                                    "if (r.data && r.data._id) { pm.collectionVariables.set(\"it999Id\", r.data._id); }"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Delete Course",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/{{it999Id}}"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 200\", () => pm.expect(r.code).to.eql(200));",
+                                    "pm.test(\"message: Course deleted successfully!\", () => pm.expect(r.message).to.eql(\"Course deleted successfully!\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Get All Courses - After Delete",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"count is 5\", () => pm.expect(r.count).to.eql(5));"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "10. Each Student Sees Only Their Own Courses",
+            "item": [
+                {
+                    "name": "Sign Up - Ben",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/users/register",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"firstName\": \"Ben\",\n    \"lastName\": \"Garcia\",\n    \"email\": \"{{benEmail}}\",\n    \"password\": \"password456\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.collectionVariables.set(\"benEmail\", \"ben.\" + Date.now() + \"@example.com\");"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 201\", () => pm.expect(r.code).to.eql(201));",
+                                    "pm.test(\"message: Welcome, Ben! Your account has been created.\", () => pm.expect(r.message).to.eql(\"Welcome, Ben! Your account has been created.\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Sign In - Ben",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/users/login",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"email\": \"{{benEmail}}\",\n    \"password\": \"password456\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 200\", () => pm.expect(r.code).to.eql(200));",
+                                    "// {{token}} is now Ben's token",
+                                    "if (r.accessToken) { pm.collectionVariables.set(\"token\", r.accessToken); }"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Ben - Get All Courses",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"message: There is no course found.\", () => pm.expect(r.message).to.eql(\"There is no course found.\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Ben - Get GPA",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/gpa"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"Ben has no units earned\", () => pm.expect(r.data.totalUnitsEarned).to.eql(0));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Ben - Get Ana's Course",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses/{{it101Id}}"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 404\", () => pm.expect(r.code).to.eql(404));",
+                                    "pm.test(\"message: Course not found.\", () => pm.expect(r.message).to.eql(\"Course not found.\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Ben - Add Course IT101",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses",
+                        "description": "Not a duplicate: Ben's IT101 is separate from Ana's.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"courseCode\": \"IT101\",\n    \"title\": \"Intro to Computing\",\n    \"instructor\": \"Prof. Santos\",\n    \"semester\": \"1st Semester - 2025\",\n    \"units\": 3,\n    \"grade\": 95,\n    \"status\": \"Completed\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 201\", () => pm.expect(r.code).to.eql(201));",
+                                    "pm.test(\"message: IT101 is now added!\", () => pm.expect(r.message).to.eql(\"IT101 is now added!\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Sign In - Ana Again",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/users/login",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"email\": \"{{anaEmail}}\",\n    \"password\": \"password123\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"code is 200\", () => pm.expect(r.code).to.eql(200));",
+                                    "if (r.accessToken) { pm.collectionVariables.set(\"token\", r.accessToken); }"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Ana - Get All Courses",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": "{{baseUrl}}/api/courses"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const r = pm.response.json();",
+                                    "pm.test(\"count is 5\", () => pm.expect(r.count).to.eql(5));"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "variable": [
+        {
+            "key": "baseUrl",
+            "value": "http://localhost:4500",
+            "type": "string"
+        },
+        {
+            "key": "token",
+            "value": "",
+            "type": "string"
+        },
+        {
+            "key": "anaEmail",
+            "value": "",
+            "type": "string"
+        },
+        {
+            "key": "benEmail",
+            "value": "",
+            "type": "string"
+        },
+        {
+            "key": "it101Id",
+            "value": "",
+            "type": "string"
+        },
+        {
+            "key": "it201Id",
+            "value": "",
+            "type": "string"
+        },
+        {
+            "key": "it202Id",
+            "value": "",
+            "type": "string"
+        },
+        {
+            "key": "it999Id",
+            "value": "",
+            "type": "string"
+        }
+    ]
+}
